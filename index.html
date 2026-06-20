@@ -1,0 +1,824 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fischteich – Evolution zum Anfassen</title>
+<style>
+  :root{
+    --ground:#EAF2F1;       /* pale aqua */
+    --card:#FBFDFC;
+    --text:#143B43;         /* deep petrol teal */
+    --muted:#5E7B80;
+    --line:#CBDDDB;
+    --accent:#0E7C86;       /* teal (interface) */
+    --accent-soft:#D9ECEC;
+    --coral:#E2553D;        /* selection / "gefangen" */
+    --blue:#0072B2;         /* data: low number / size */
+    --blue-dark:#04395E;
+    --orange:#E69F00;       /* data: high number */
+    --orange-dark:#9A6A00;
+    --green:#2E9E6B;
+    --water-top:#CDEBF0;
+    --water-mid:#8FCFDD;
+    --water-deep:#3E97AC;
+    --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --radius:16px;
+    --shadow:0 1px 2px rgba(20,59,67,.06), 0 8px 28px rgba(20,59,67,.08);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    background:
+      radial-gradient(1200px 600px at 80% -10%, #DEF0F0 0%, transparent 60%),
+      var(--ground);
+    color:var(--text);
+    font-family:var(--sans);
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+    padding:clamp(14px,2.5vw,34px);
+  }
+  .wrap{max-width:1200px;margin:0 auto}
+
+  /* ---------- header ---------- */
+  header.top{display:flex;flex-wrap:wrap;align-items:flex-end;gap:18px 28px;justify-content:space-between;margin-bottom:22px}
+  .eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:var(--accent);font-weight:600;margin:0 0 6px}
+  h1{font-size:clamp(28px,4.4vw,46px);line-height:1.02;margin:0;font-weight:800;letter-spacing:-.02em}
+  h1 .fish{font-weight:800}
+  .lede{margin:8px 0 0;color:var(--muted);max-width:52ch;font-size:15px}
+
+  .tabs{display:flex;gap:6px;background:var(--card);border:1px solid var(--line);padding:6px;border-radius:999px;box-shadow:var(--shadow)}
+  .tab{appearance:none;border:0;background:transparent;color:var(--muted);font-family:var(--sans);font-weight:650;font-size:15px;padding:10px 18px;border-radius:999px;cursor:pointer;display:flex;align-items:center;gap:8px;transition:background .18s,color .18s}
+  .tab[aria-selected="true"]{background:var(--accent);color:#fff;box-shadow:0 2px 10px rgba(14,124,134,.35)}
+  .tab:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+  /* ---------- layout ---------- */
+  .layout{display:grid;grid-template-columns:320px 1fr;gap:22px;align-items:start}
+  @media (max-width:880px){.layout{grid-template-columns:1fr}}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+  .console{padding:20px}
+  .console h2{font-size:13px;text-transform:uppercase;letter-spacing:.14em;color:var(--muted);margin:0 0 14px;font-family:var(--mono);font-weight:600}
+
+  .field{margin:0 0 18px}
+  .field label{display:flex;justify-content:space-between;align-items:baseline;font-weight:650;font-size:14.5px;margin-bottom:7px;gap:10px}
+  .field .val{font-family:var(--mono);font-size:14px;color:var(--accent);background:var(--accent-soft);padding:1px 9px;border-radius:8px;font-weight:600;white-space:nowrap}
+  .field .hint{display:block;color:var(--muted);font-size:12.5px;margin-top:6px;line-height:1.35}
+  input[type=range]{width:100%;accent-color:var(--accent);height:22px;cursor:pointer}
+  select,input[type=number]{width:100%;font-family:var(--sans);font-size:14px;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--text)}
+  input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+  details.adv{border-top:1px solid var(--line);margin-top:4px;padding-top:14px}
+  details.adv>summary{cursor:pointer;font-weight:650;font-size:14px;color:var(--accent);list-style:none;display:flex;align-items:center;gap:8px;margin-bottom:4px}
+  details.adv>summary::-webkit-details-marker{display:none}
+  details.adv>summary .chev{transition:transform .2s}
+  details.adv[open]>summary .chev{transform:rotate(90deg)}
+  .adv-body{padding-top:14px}
+  .seed-row{display:flex;gap:8px}
+  .seed-row input{flex:1}
+
+  .btn{appearance:none;font-family:var(--sans);font-weight:700;font-size:15px;border-radius:11px;padding:12px 16px;cursor:pointer;border:1px solid transparent;display:inline-flex;align-items:center;justify-content:center;gap:9px;transition:transform .06s,background .18s,box-shadow .18s}
+  .btn:active{transform:translateY(1px)}
+  .btn-primary{background:var(--accent);color:#fff;box-shadow:0 2px 12px rgba(14,124,134,.32)}
+  .btn-primary:hover{background:#0c6c75}
+  .btn-ghost{background:#fff;border-color:var(--line);color:var(--text)}
+  .btn-ghost:hover{border-color:var(--accent);color:var(--accent)}
+  .btn:disabled{opacity:.42;cursor:not-allowed}
+  .btn-row{display:flex;gap:10px;flex-wrap:wrap}
+  .btn-row .btn{flex:1;min-width:120px}
+
+  /* ---------- stage ---------- */
+  .stage{display:flex;flex-direction:column;gap:18px;min-width:0}
+  .panel{padding:20px}
+  .panel h3{margin:0 0 4px;font-size:18px;font-weight:750;letter-spacing:-.01em}
+  .panel .sub{margin:0 0 14px;color:var(--muted);font-size:13.5px}
+
+  .statbar{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+  .stat{flex:1;min-width:120px;background:var(--accent-soft);border-radius:12px;padding:10px 14px}
+  .stat .k{font-size:11.5px;text-transform:uppercase;letter-spacing:.1em;color:var(--accent);font-weight:600;font-family:var(--mono)}
+  .stat .v{font-size:22px;font-weight:800;font-family:var(--mono);letter-spacing:-.01em;margin-top:2px}
+
+  .pond-shell{position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--line)}
+  svg.pond{display:block;width:100%;height:auto}
+  .fishtip{position:absolute;pointer-events:none;background:#0f2e34;color:#eaf5f5;font-family:var(--mono);font-size:12px;line-height:1.45;padding:7px 10px;border-radius:9px;box-shadow:0 6px 20px rgba(0,0,0,.28);opacity:0;transition:opacity .12s;z-index:20;white-space:nowrap}
+  .fishtip b{color:#fff}
+  .fish-grp .bob{animation:bob 4s ease-in-out infinite}
+  @keyframes bob{0%,100%{transform:translateY(-2.5px)}50%{transform:translateY(2.5px)}}
+  .fish-grp{transition:opacity .5s ease}
+  .fish-grp.spawning{opacity:0}
+  .caught-ring{fill:none;stroke:var(--coral);stroke-width:3;opacity:0}
+  .fish-grp.caught .caught-ring{opacity:1;animation:ringpulse 1.1s ease-out infinite}
+  .fish-grp.caught{animation:lift 1.1s ease-in forwards}
+  @keyframes ringpulse{0%{stroke-width:2;opacity:.95}70%{stroke-width:6;opacity:.25}100%{stroke-width:6;opacity:0}}
+  @keyframes lift{0%{}100%{}}
+  .net{transform-box:fill-box;transform-origin:center;animation:netdrop .45s cubic-bezier(.2,.9,.3,1.3)}
+  @keyframes netdrop{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
+
+  .legend-row{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-top:12px;font-size:12.5px;color:var(--muted)}
+  .legend-row .sw{display:inline-block;width:48px;height:11px;border-radius:6px;vertical-align:middle;margin-right:6px;background:linear-gradient(90deg,var(--green),#E8C24A,var(--coral))}
+  .legend-row .dot{display:inline-flex;align-items:center;gap:6px}
+  .legend-row .ring{width:13px;height:13px;border-radius:50%;border:2.5px solid var(--coral);display:inline-block}
+
+  .explain{background:linear-gradient(180deg,#F4FAFA,#EAF5F5);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:12px;padding:13px 16px;font-size:14.5px;color:var(--text);min-height:48px}
+  .explain b{color:var(--accent)}
+
+  .genpool{margin-top:16px}
+  .genpool h4{margin:0 0 10px;font-size:12.5px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);font-family:var(--mono);font-weight:600}
+  .gp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px 14px}
+  .gp-item{display:flex;align-items:center;gap:8px;font-size:13px;font-family:var(--mono)}
+  .gp-sw{width:14px;height:14px;border-radius:4px;flex:none;border:1px solid rgba(0,0,0,.12)}
+  .gp-bar{flex:1;height:9px;background:#E7EFEE;border-radius:6px;overflow:hidden}
+  .gp-bar>i{display:block;height:100%;border-radius:6px}
+  .gp-num{width:26px;text-align:right;color:var(--muted)}
+
+  .charts2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  @media (max-width:720px){.charts2{grid-template-columns:1fr}}
+  .chart-card{padding:16px}
+  .chart-card h4{margin:0 0 2px;font-size:14.5px;font-weight:700}
+  .chart-card .csub{margin:0 0 8px;color:var(--muted);font-size:12px}
+  .legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:8px;font-size:12.5px;color:var(--muted)}
+  .legend i{display:inline-block;width:18px;height:0;border-top-width:3px;border-top-style:solid;vertical-align:middle;margin-right:6px}
+  .legend i.dash{border-top-style:dashed}
+
+  .help{padding:18px 20px}
+  .help summary{cursor:pointer;font-weight:700;font-size:15px;display:flex;align-items:center;gap:8px;list-style:none}
+  .help summary::-webkit-details-marker{display:none}
+  .help[open] summary{margin-bottom:10px}
+  .help p{margin:0 0 8px;font-size:14px;color:var(--text)}
+  .help .num-key{display:inline-block;font-family:var(--mono);background:var(--accent-soft);color:var(--accent);border-radius:6px;padding:0 6px;font-weight:600}
+
+  footer{margin-top:26px;color:var(--muted);font-size:12.5px;text-align:center;line-height:1.6}
+
+  .hidden{display:none!important}
+
+  @media (prefers-reduced-motion: reduce){
+    .fish-grp .bob{animation:none}
+    .fish-grp{transition:none}
+    .caught-ring{animation:none;opacity:1}
+    .fish-grp.caught{animation:none}
+    .net{animation:none}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div>
+      <p class="eyebrow">Evolution zum Anfassen</p>
+      <h1><span class="fish">🐟</span> Der Fischteich</h1>
+      <p class="lede">Große Fische werden gefangen, kleine vermehren sich. Spiele den Teich Runde für Runde – oder lass viele Teiche gleichzeitig laufen und sieh den großen Trend.</p>
+    </div>
+    <div class="tabs" role="tablist" aria-label="Ansicht wählen">
+      <button class="tab" id="tab-spiel" role="tab" aria-selected="true">🎮 Spielen</button>
+      <button class="tab" id="tab-trend" role="tab" aria-selected="false">📊 Viele Populationen</button>
+    </div>
+  </header>
+
+  <div class="layout">
+
+    <!-- ============ CONSOLE ============ -->
+    <aside class="card console" aria-label="Einstellungen">
+      <h2>Einstellungen</h2>
+
+      <div class="field">
+        <label for="r-q">Gefangene Fische pro Runde <span class="val" id="v-q">6</span></label>
+        <input type="range" id="r-q" min="1" max="11" step="1" value="6">
+        <span class="hint">Die größten Fische werden gefangen.</span>
+      </div>
+
+      <div class="field">
+        <label for="r-R">Anzahl der Runden <span class="val" id="v-R">4</span></label>
+        <input type="range" id="r-R" min="1" max="12" step="1" value="4">
+        <span class="hint">So viele Generationen werden gespielt.</span>
+      </div>
+
+      <div class="field">
+        <label for="n-seed">Zufalls-Startwert</label>
+        <div class="seed-row">
+          <input type="number" id="n-seed" value="1" min="1" step="1">
+          <button class="btn btn-ghost" id="b-seed" type="button" title="Neuen Zufall würfeln">🎲 Neu</button>
+        </div>
+        <span class="hint">Gleicher Startwert = gleicher Spielverlauf.</span>
+      </div>
+
+      <details class="adv">
+        <summary><span class="chev">▸</span> Erweiterte Einstellungen</summary>
+        <div class="adv-body">
+
+          <div class="field">
+            <label for="r-N">Fische im Teich <span class="val" id="v-N">12</span></label>
+            <input type="range" id="r-N" min="4" max="36" step="1" value="12">
+          </div>
+
+          <div class="field">
+            <label for="r-k">Gene pro Fisch <span class="val" id="v-k">3</span></label>
+            <input type="range" id="r-k" min="1" max="5" step="1" value="3">
+            <span class="hint">Mehr Gene = größere Fische und sanftere Veränderung pro Gen.</span>
+          </div>
+
+          <div class="field">
+            <label for="r-chips">Chips pro Farbe zu Beginn <span class="val" id="v-chips">12</span></label>
+            <input type="range" id="r-chips" min="12" max="48" step="1" value="12">
+            <span class="hint">So viele Spielsteine jeder Farbe liegen anfangs im Genpool.</span>
+          </div>
+
+          <div class="field">
+            <label for="s-mode">Vermehrungsmodus</label>
+            <select id="s-mode">
+              <option value="overlapping">Überlebende bleiben im Teich</option>
+              <option value="nonoverlapping">Ganz neue Generation</option>
+            </select>
+            <span class="hint">Bleiben die Überlebenden, oder wird der Teich komplett durch Nachwuchs ersetzt?</span>
+          </div>
+
+          <div class="field" id="field-runs">
+            <label for="r-runs">Anzahl der Durchläufe <span class="val" id="v-runs">120</span></label>
+            <input type="range" id="r-runs" min="20" max="500" step="20" value="120">
+            <span class="hint">Nur für »Viele Populationen«: so viele Teiche werden gleichzeitig simuliert.</span>
+          </div>
+
+        </div>
+      </details>
+    </aside>
+
+    <!-- ============ STAGE ============ -->
+    <main class="stage">
+
+      <!-- ---------- SPIEL ---------- -->
+      <section id="view-spiel">
+        <div class="card panel">
+          <h3>Der Teich</h3>
+          <p class="sub">Größe und Farbe eines Fisches zeigen seine Körpergröße. In jeder Runde werden die größten gefangen.</p>
+
+          <div class="statbar">
+            <div class="stat"><div class="k">Generation</div><div class="v" id="st-gen">0</div></div>
+            <div class="stat"><div class="k">Ø Größe</div><div class="v" id="st-size">–</div></div>
+            <div class="stat"><div class="k">Kleinster · Größter</div><div class="v" id="st-range">–</div></div>
+          </div>
+
+          <div class="pond-shell">
+            <svg class="pond" id="pond" viewBox="0 0 760 430" role="img" aria-label="Teich mit Fischen"></svg>
+          </div>
+
+          <div class="legend-row">
+            <span><span class="sw"></span>klein → groß</span>
+            <span class="dot"><svg width="17" height="17" viewBox="-9 -9 20 20" aria-hidden="true" style="vertical-align:middle"><line x1="4" y1="-4" x2="9" y2="-9" stroke="#9c3a29" stroke-width="2" stroke-linecap="round"/><defs><clipPath id="lgnet"><circle r="7"/></clipPath></defs><g clip-path="url(#lgnet)" stroke="#E2553D" stroke-width="1"><line x1="-9" y1="-3" x2="3" y2="9"/><line x1="-9" y1="3" x2="3" y2="-9"/><line x1="-3" y1="-9" x2="9" y2="3"/><line x1="-3" y1="9" x2="9" y2="-3"/></g><circle r="7" fill="none" stroke="#E2553D" stroke-width="1.8"/></svg> wird gefangen</span>
+            <span style="margin-left:auto;color:var(--muted)">Tipp: Fahre mit der Maus über einen Fisch, um seine Zahlen zu sehen.</span>
+          </div>
+
+          <div class="btn-row" style="margin-top:16px">
+            <button class="btn btn-primary" id="b-step">▶ Runde spielen</button>
+            <button class="btn btn-ghost" id="b-auto">▶▶ Automatisch</button>
+            <button class="btn btn-ghost" id="b-reset">↺ Zurücksetzen</button>
+          </div>
+
+          <div class="explain" id="explain" style="margin-top:16px"></div>
+
+          <div class="genpool">
+            <h4>Genpool – Spielsteine pro Zahl</h4>
+            <div class="gp-grid" id="genpool"></div>
+          </div>
+        </div>
+
+        <div class="charts2">
+          <div class="card chart-card">
+            <h4>Durchschnittliche Fischgröße</h4>
+            <p class="csub">Wie sich die mittlere Größe Runde für Runde verändert.</p>
+            <div id="mini-size"></div>
+          </div>
+          <div class="card chart-card">
+            <h4>Häufigkeit im größten Gen</h4>
+            <p class="csub" id="mini-freq-sub">Niedrigere vs. höhere Zahl.</p>
+            <div id="mini-freq"></div>
+            <div class="legend">
+              <span><i style="border-color:var(--blue-dark)"></i><span id="lg-low">Niedrigere Zahl</span></span>
+              <span><i style="border-color:var(--orange-dark)"></i><span id="lg-high">Höhere Zahl</span></span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ---------- TREND ---------- -->
+      <section id="view-trend" class="hidden">
+        <div class="card panel">
+          <h3>Viele Populationen auf einmal</h3>
+          <p class="sub">Jeder Durchlauf ist ein eigener, zufälliger Teich. Die dicke Linie ist der Durchschnitt – so wird der Trend sichtbar.</p>
+          <div class="btn-row">
+            <button class="btn btn-primary" id="b-run">🔄 Simulieren</button>
+          </div>
+          <div class="explain" id="trend-explain" style="margin-top:16px"></div>
+        </div>
+
+        <div class="charts2">
+          <div class="card chart-card">
+            <h4>Durchschnittliche Fischgröße</h4>
+            <p class="csub">Eine dünne Linie pro Teich, dick: der Mittelwert.</p>
+            <div id="big-size"></div>
+            <div class="legend">
+              <span><i style="border-color:var(--blue-dark)"></i>Mittelwert</span>
+              <span><i style="border-color:var(--blue);opacity:.5"></i>Einzelne Teiche</span>
+              <span><i class="dash" style="border-color:var(--muted)"></i>Kleinst-/Größtmöglich</span>
+            </div>
+          </div>
+          <div class="card chart-card">
+            <h4>Häufigkeit im größten Gen</h4>
+            <p class="csub" id="big-freq-sub">Niedrigere vs. höhere Zahl, gemittelt.</p>
+            <div id="big-freq"></div>
+            <div class="legend">
+              <span><i style="border-color:var(--blue-dark)"></i><span id="lg-low2">Niedrigere Zahl</span></span>
+              <span><i style="border-color:var(--orange-dark)"></i><span id="lg-high2">Höhere Zahl</span></span>
+              <span><i class="dash" style="border-color:var(--muted)"></i>Start 0,5</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <details class="card help">
+        <summary>❓ So funktioniert das Spiel</summary>
+        <p>Jeder Fisch trägt mehrere <b>Gene</b>. Jedes Gen hat zwei Farben mit je einer Zahl – kleine Zahlen wie <span class="num-key">1</span> <span class="num-key">2</span>, größere wie <span class="num-key">5</span> <span class="num-key">6</span>.</p>
+        <p>Die <b>Größe</b> eines Fisches ist die <b>Summe seiner Zahlen</b>. Wer viele hohe Zahlen hat, ist groß.</p>
+        <p>In jeder Runde werden die <b>größten Fische gefangen</b>. Die übrigen Fische vermehren sich und geben ihre Farben über den <b>Genpool</b> an den Nachwuchs weiter.</p>
+        <p>Weil kleine Fische öfter überleben, werden ihre kleinen Zahlen mit der Zeit häufiger – die Population wird im Schnitt kleiner. Das ist <b>natürliche Selektion</b>.</p>
+      </details>
+
+    </main>
+  </div>
+
+  <footer>
+    Fischteich-Simulation · läuft vollständig im Browser, ohne Server · entwickelt für den Biologieunterricht.
+  </footer>
+</div>
+
+<script>
+"use strict";
+(function(){
+  // ---------------- helpers ----------------
+  const $ = (id) => document.getElementById(id);
+  const clamp = (x,a,b)=>Math.max(a,Math.min(b,x));
+  const de1 = (v)=> v.toFixed(1).replace(".",",");
+  const de2 = (v)=> v.toFixed(2).replace(".",",");
+  const geneColors = (g)=>[2*g+1, 2*g+2];
+
+  function mulberry32(a){
+    return function(){
+      a|=0; a=(a+0x6D2B79F5)|0;
+      let t=Math.imul(a^(a>>>15),1|a);
+      t=(t+Math.imul(t^(t>>>7),61|t))^t;
+      return ((t^(t>>>14))>>>0)/4294967296;
+    };
+  }
+
+  // hue per gene; low number = lighter, high number = darker/more saturated
+  const GENE_HUES=[205,150,35,280,330];
+  function numColor(num){
+    const g=Math.floor((num-1)/2), isHigh=(num%2===0);
+    const h=GENE_HUES[g%GENE_HUES.length];
+    return isHigh ? `hsl(${h} 70% 40%)` : `hsl(${h} 58% 68%)`;
+  }
+  // body color by normalized size 0..1 : green -> amber -> coral
+  function sizeColor(t){
+    t=clamp(t,0,1);
+    const h = 150 + (8-150)*t;       // 150 (green) -> 8 (red)
+    const s = 52 + 14*t;
+    const l = 56 - 10*t;
+    return `hsl(${h.toFixed(0)} ${s.toFixed(0)}% ${l.toFixed(0)}%)`;
+  }
+
+  // ---------------- simulation core ----------------
+  function drawAllele(pool,cfg,gene,rng){
+    const [c1,c2]=geneColors(gene);
+    let n1=pool[c1], n2=pool[c2], tot=n1+n2;
+    if(tot===0){ pool[c1]+=cfg.chips; pool[c2]+=cfg.chips; n1=pool[c1]; n2=pool[c2]; tot=n1+n2; }
+    const pick = rng()*tot < n1 ? c1 : c2;
+    pool[pick]-=1;
+    return pick;
+  }
+  function drawFish(pool,cfg,rng){
+    const alleles=[]; let size=0;
+    for(let g=0;g<cfg.k;g++){
+      const a=drawAllele(pool,cfg,g,rng), b=drawAllele(pool,cfg,g,rng);
+      alleles.push([a,b]); size+=a+b;
+    }
+    return {alleles,size};
+  }
+  function colorCounts(list,cfg){
+    const c=new Array(cfg.k*2+1).fill(0);
+    for(const f of list) for(const g of f.alleles) for(const a of g) c[a]+=1;
+    return c;
+  }
+  function runGame(cfg,rng){
+    const pool=new Array(cfg.k*2+1).fill(0);
+    for(let n=1;n<=cfg.k*2;n++) pool[n]=cfg.chips;
+    let pop=[];
+    for(let i=0;i<cfg.N;i++) pop.push(drawFish(pool,cfg,rng));
+    const gens=[{fish:pop, pool:pool.slice()}];
+    const rounds=[];
+    for(let r=1;r<=cfg.R;r++){
+      const idx=pop.map((_,i)=>i).sort((a,b)=> pop[a].size-pop[b].size || a-b);
+      const survivorIdx=idx.slice(0,cfg.N-cfg.q);
+      const removedIdx=idx.slice(cfg.N-cfg.q);
+      const survivors=survivorIdx.map(i=>pop[i]);
+      const scc=colorCounts(survivors,cfg);
+      for(let n=1;n<=cfg.k*2;n++) pool[n]+=scc[n];
+      let keep,nNew;
+      if(cfg.mode==="overlapping"){ keep=survivors.slice(); nNew=cfg.q; }
+      else { for(let n=1;n<=cfg.k*2;n++) pool[n]+=scc[n]; keep=[]; nNew=cfg.N; }
+      const newFish=[];
+      for(let i=0;i<nNew;i++) newFish.push(drawFish(pool,cfg,rng));
+      pop=keep.concat(newFish);
+      gens.push({fish:pop, pool:pool.slice()});
+      rounds.push({removedIdx, survivorIdx});
+    }
+    return {gens,rounds,cfg};
+  }
+  const meanOf=(arr)=>arr.reduce((s,x)=>s+x,0)/arr.length;
+  const meanSizeSeries=(game)=> game.gens.map(g=> meanOf(g.fish.map(f=>f.size)));
+  function geneFreqSeries(game,gene){
+    const [cl,ch]=geneColors(gene); const low=[],high=[];
+    for(const gen of game.gens){
+      let l=0,h=0;
+      for(const f of gen.fish){ const a=f.alleles[gene]; for(const x of a){ if(x===cl)l++; else if(x===ch)h++; } }
+      const t=l+h; low.push(t?l/t:0.5); high.push(t?h/t:0.5);
+    }
+    return {low,high};
+  }
+
+  // ---------------- SVG line chart ----------------
+  function lineChart(opts){
+    const W=opts.W||620, H=opts.H||300;
+    const P={l:54,r:14,t:14,b:42};
+    const {xMin,xMax,yMin,yMax}=opts;
+    const sx=x=>P.l+(x-xMin)/(xMax-xMin||1)*(W-P.l-P.r);
+    const sy=y=>H-P.b-(y-yMin)/(yMax-yMin||1)*(H-P.t-P.b);
+    let s=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto" role="img" aria-label="${opts.aria||'Diagramm'}">`;
+    // y grid + ticks
+    for(const t of opts.yTicks){
+      const y=sy(t);
+      s+=`<line x1="${P.l}" y1="${y}" x2="${W-P.r}" y2="${y}" stroke="#E3EDEC" stroke-width="1"/>`;
+      s+=`<text x="${P.l-8}" y="${y+4}" text-anchor="end" font-size="11" fill="#5E7B80" font-family="ui-monospace,Menlo,monospace">${opts.yFmt(t)}</text>`;
+    }
+    // x ticks
+    for(const t of opts.xTicks){
+      const x=sx(t);
+      s+=`<text x="${x}" y="${H-P.b+18}" text-anchor="middle" font-size="11" fill="#5E7B80" font-family="ui-monospace,Menlo,monospace">${t}</text>`;
+    }
+    // axis lines
+    s+=`<line x1="${P.l}" y1="${H-P.b}" x2="${W-P.r}" y2="${H-P.b}" stroke="#9DB7B5" stroke-width="1.2"/>`;
+    s+=`<line x1="${P.l}" y1="${P.t}" x2="${P.l}" y2="${H-P.b}" stroke="#9DB7B5" stroke-width="1.2"/>`;
+    // ref lines
+    (opts.refLines||[]).forEach(r=>{
+      const y=sy(r.y);
+      s+=`<line x1="${P.l}" y1="${y}" x2="${W-P.r}" y2="${y}" stroke="${r.color||'#8aa'}" stroke-width="1.1" stroke-dasharray="5 4"/>`;
+      if(r.label) s+=`<text x="${W-P.r}" y="${y-5}" text-anchor="end" font-size="10.5" fill="${r.color||'#8aa'}" font-family="ui-monospace,Menlo,monospace">${r.label}</text>`;
+    });
+    // series
+    (opts.series||[]).forEach(se=>{
+      if(!se.pts.length) return;
+      const pts=se.pts.map(p=>`${sx(p[0]).toFixed(1)},${sy(p[1]).toFixed(1)}`).join(" ");
+      s+=`<polyline points="${pts}" fill="none" stroke="${se.stroke}" stroke-width="${se.width}" stroke-opacity="${se.opacity==null?1:se.opacity}" stroke-linejoin="round" stroke-linecap="round"${se.dash?` stroke-dasharray="${se.dash}"`:""}/>`;
+      if(se.dots){ se.pts.forEach(p=>{ s+=`<circle cx="${sx(p[0]).toFixed(1)}" cy="${sy(p[1]).toFixed(1)}" r="${se.dotR||3}" fill="${se.stroke}"/>`; }); }
+    });
+    // axis titles
+    if(opts.xTitle) s+=`<text x="${P.l+(W-P.l-P.r)/2}" y="${H-4}" text-anchor="middle" font-size="11.5" fill="#143B43" font-weight="600">${opts.xTitle}</text>`;
+    if(opts.yTitle) s+=`<text transform="translate(13 ${P.t+(H-P.t-P.b)/2}) rotate(-90)" text-anchor="middle" font-size="11.5" fill="#143B43" font-weight="600">${opts.yTitle}</text>`;
+    s+=`</svg>`;
+    return s;
+  }
+  function ticks(min,max,n){
+    const out=[]; const step=(max-min)/(n-1);
+    for(let i=0;i<n;i++) out.push(min+step*i); return out;
+  }
+
+  // ---------------- state ----------------
+  const state={view:"spiel",N:12,q:6,R:4,k:3,chips:12,mode:"overlapping",runs:120,seed:1,
+               game:null, gen:0, playing:false, timer:null, busy:false};
+
+  function cfg(){ return {N:state.N,q:state.q,R:state.R,k:state.k,chips:state.chips,mode:state.mode,seed:state.seed}; }
+  const COL = {blue:"#0072B2",blueDark:"#04395E",orange:"#E69F00",orangeDark:"#9A6A00"};
+
+  // ---------------- normalize params + labels ----------------
+  function normalize(){
+    state.q=clamp(state.q,1,state.N-1);
+    const chipMin=Math.max(state.N, 2*state.q);
+    state.chips=Math.max(state.chips,chipMin);
+    // reflect in DOM controls
+    const rq=$("r-q"); rq.max=state.N-1; rq.value=state.q;
+    const rc=$("r-chips"); rc.min=chipMin; if(+rc.value<chipMin) rc.value=chipMin; rc.value=state.chips;
+    $("v-q").textContent=state.q;
+    $("v-R").textContent=state.R;
+    $("v-N").textContent=state.N;
+    $("v-k").textContent=state.k;
+    $("v-chips").textContent=state.chips;
+    $("v-runs").textContent=state.runs;
+    // largest-gene number labels
+    const [cl,ch]=geneColors(state.k-1);
+    const lowTxt=`Niedrigere Zahl (${cl})`, highTxt=`Höhere Zahl (${ch})`;
+    $("lg-low").textContent=lowTxt; $("lg-high").textContent=highTxt;
+    $("lg-low2").textContent=lowTxt; $("lg-high2").textContent=highTxt;
+    const sub=`Im größten Gen: Zahl ${cl} (niedrig) gegen Zahl ${ch} (hoch).`;
+    $("mini-freq-sub").textContent=sub; $("big-freq-sub").textContent=sub;
+    $("field-runs").style.opacity = state.view==="trend" ? "1" : ".55";
+  }
+
+  // ---------------- pond rendering ----------------
+  function layout(N){
+    const W=760,H=430, padX=70, padY=64;
+    const cols=Math.max(1,Math.round(Math.sqrt(N*W/H)));
+    const rows=Math.ceil(N/cols);
+    const cw=(W-2*padX)/Math.max(1,cols-(cols>1?1:0)||1);
+    const stepX=(cols>1)?(W-2*padX)/(cols-1):0;
+    const stepY=(rows>1)?(H-2*padY)/(rows-1):0;
+    const rng=mulberry32(777+N);
+    const pos=[];
+    for(let i=0;i<N;i++){
+      const c=i%cols, r=Math.floor(i/cols);
+      const x=padX+(cols>1?c*stepX:(W-2*padX)/2)+ (rng()-0.5)*22;
+      const y=padY+(rows>1?r*stepY:(H-2*padY)/2)+ (rng()-0.5)*20;
+      pos.push([x,y]);
+    }
+    return pos;
+  }
+  function sizeRadius(f,cfg){
+    const lo=2*cfg.k*cfg.k, hi=lo+2*cfg.k;
+    const t=(f.size-lo)/Math.max(1,(hi-lo));
+    return 11+19*clamp(t,0,1);
+  }
+  function netSVG(f,cfg,i){
+    const R=sizeRadius(f,cfg), nr=R*1.5, clip="netclip"+i;
+    let mesh=""; const span=nr*1.6, step=Math.max(5,nr*0.42);
+    for(let c=-span;c<=span;c+=step){
+      mesh+=`<line x1="${(-nr).toFixed(1)}" y1="${(-nr+c).toFixed(1)}" x2="${nr.toFixed(1)}" y2="${(nr+c).toFixed(1)}"/>`;
+      mesh+=`<line x1="${(-nr).toFixed(1)}" y1="${(nr+c).toFixed(1)}" x2="${nr.toFixed(1)}" y2="${(-nr+c).toFixed(1)}"/>`;
+    }
+    return `<g class="net">
+      <defs><clipPath id="${clip}"><circle r="${nr.toFixed(1)}"/></clipPath></defs>
+      <line x1="${(nr*0.66).toFixed(1)}" y1="${(-nr*0.66).toFixed(1)}" x2="${(nr*1.7).toFixed(1)}" y2="${(-nr*1.7).toFixed(1)}" stroke="#9c3a29" stroke-width="3.6" stroke-linecap="round"/>
+      <circle r="${nr.toFixed(1)}" fill="rgba(255,255,255,.10)"/>
+      <g clip-path="url(#${clip})" stroke="rgba(226,85,61,.8)" stroke-width="1.3">${mesh}</g>
+      <circle r="${nr.toFixed(1)}" fill="none" stroke="#E2553D" stroke-width="2.8"/>
+    </g>`;
+  }
+  function fishSVG(f,cfg){
+    const lo=2*cfg.k*cfg.k, hi=lo+2*cfg.k; // min/max possible size
+    const t=(f.size-lo)/Math.max(1,(hi-lo));
+    const R=sizeRadius(f,cfg);
+    const fill=sizeColor(t);
+    let g=`<g class="bob">`;
+    g+=`<circle class="caught-ring" r="${(R*1.55).toFixed(1)}"/>`;
+    g+=`<polygon points="${(R*0.8).toFixed(1)},0 ${(R*1.5).toFixed(1)},${(-R*0.55).toFixed(1)} ${(R*1.5).toFixed(1)},${(R*0.55).toFixed(1)}" fill="${fill}" opacity="0.85"/>`;
+    g+=`<ellipse rx="${R.toFixed(1)}" ry="${(R*0.64).toFixed(1)}" fill="${fill}" stroke="rgba(0,0,0,.12)" stroke-width="1"/>`;
+    g+=`<circle cx="${(-R*0.5).toFixed(1)}" cy="${(-R*0.12).toFixed(1)}" r="${(R*0.13).toFixed(1)}" fill="#0c2b30"/>`;
+    g+=`</g>`;
+    return g;
+  }
+  function renderPond(genIndex, highlight){
+    const game=state.game, c=game.cfg;
+    const fishArr=game.gens[genIndex].fish;
+    const pos=layout(fishArr.length);
+    let s=`<defs>
+      <linearGradient id="water" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#CDEBF0"/>
+        <stop offset="0.55" stop-color="#8FCFDD"/>
+        <stop offset="1" stop-color="#3E97AC"/>
+      </linearGradient>
+    </defs>`;
+    s+=`<rect x="0" y="0" width="760" height="430" fill="url(#water)"/>`;
+    // gentle bottom + light shafts
+    s+=`<rect x="0" y="392" width="760" height="38" fill="rgba(20,59,67,.10)"/>`;
+    for(let i=0;i<4;i++){const x=80+i*180; s+=`<polygon points="${x},0 ${x+40},0 ${x-30},430 ${x-70},430" fill="#ffffff" opacity="0.05"/>`;}
+    const hi = highlight ? new Set(highlight) : null;
+    fishArr.forEach((f,i)=>{
+      const [x,y]=pos[i];
+      const caught = hi && hi.has(i);
+      const nums=f.alleles.map(a=>a.join("+")).join(", ");
+      s+=`<g class="fish-grp${caught?' caught':''}" data-size="${f.size}" data-nums="${nums}" style="animation-delay:${(i*0.13).toFixed(2)}s" transform="translate(${x.toFixed(1)},${y.toFixed(1)})">${fishSVG(f,c)}`;
+      if(caught) s+=netSVG(f,c,i);
+      s+=`</g>`;
+    });
+    $("pond").innerHTML=s;
+  }
+  function renderGenpool(genIndex){
+    const game=state.game, c=game.cfg, pool=game.gens[genIndex].pool;
+    let max=1; for(let n=1;n<=c.k*2;n++) max=Math.max(max,pool[n]);
+    let s="";
+    for(let n=1;n<=c.k*2;n++){
+      const col=numColor(n), w=(100*pool[n]/max).toFixed(0);
+      s+=`<div class="gp-item"><span class="gp-sw" style="background:${col}"></span>Zahl ${n}
+            <span class="gp-bar"><i style="width:${w}%;background:${col}"></i></span>
+            <span class="gp-num">${pool[n]}</span></div>`;
+    }
+    $("genpool").innerHTML=s;
+  }
+  function updateStats(genIndex){
+    const fishArr=state.game.gens[genIndex].fish;
+    const sizes=fishArr.map(f=>f.size);
+    $("st-gen").textContent=genIndex;
+    $("st-size").textContent=de1(meanOf(sizes));
+    $("st-range").textContent=`${Math.min(...sizes)} · ${Math.max(...sizes)}`;
+  }
+
+  // ---------------- mini charts (play) ----------------
+  function renderMiniCharts(upto){
+    const game=state.game, c=game.cfg;
+    const size=meanSizeSeries(game).slice(0,upto+1);
+    const lo=2*c.k*c.k, hi=lo+2*c.k;
+    $("mini-size").innerHTML=lineChart({
+      W:560,H:280,xMin:0,xMax:c.R,yMin:lo-0.5,yMax:hi+0.5,
+      xTicks:Array.from({length:c.R+1},(_,i)=>i),
+      yTicks:ticks(lo,hi,Math.min(5,hi-lo+1)).map(v=>Math.round(v)),
+      yFmt:v=>String(v), xTitle:"Generation",
+      refLines:[{y:lo,color:"#9DB7B5"},{y:hi,color:"#9DB7B5"}],
+      series:[{pts:size.map((v,i)=>[i,v]),stroke:COL.blueDark,width:3,dots:true,dotR:3.5}],
+      aria:"Durchschnittliche Fischgröße über die Generationen"
+    });
+    const fr=geneFreqSeries(game,c.k-1);
+    $("mini-freq").innerHTML=lineChart({
+      W:560,H:280,xMin:0,xMax:c.R,yMin:0,yMax:1,
+      xTicks:Array.from({length:c.R+1},(_,i)=>i),
+      yTicks:[0,0.25,0.5,0.75,1],yFmt:de1,xTitle:"Generation",
+      refLines:[{y:0.5,color:"#9DB7B5",label:"0,5"}],
+      series:[
+        {pts:fr.low.slice(0,upto+1).map((v,i)=>[i,v]),stroke:COL.blueDark,width:3,dots:true,dotR:3.5},
+        {pts:fr.high.slice(0,upto+1).map((v,i)=>[i,v]),stroke:COL.orangeDark,width:3,dots:true,dotR:3.5}
+      ],
+      aria:"Häufigkeit der Zahlen im größten Gen"
+    });
+  }
+
+  // ---------------- explanations ----------------
+  function setExplain(html){ $("explain").innerHTML=html; }
+  function explainStart(){ setExplain(`Start: <b>${state.N} Fische</b> wurden aus dem Genpool gezogen. Klicke auf <b>»Runde spielen«</b>, um die größten Fische zu fangen.`); }
+  function explainEnd(){
+    const s=meanSizeSeries(state.game);
+    setExplain(`Fertig nach <b>${state.R} Runden</b>. Die mittlere Größe ging von <b>${de1(s[0])}</b> auf <b>${de1(s[s.length-1])}</b> zurück – die kleinen Fische haben sich durchgesetzt.`);
+  }
+
+  // ---------------- play flow ----------------
+  function buildGame(){
+    state.seed=clamp(parseInt($("n-seed").value||"1",10),1,1e9);
+    state.game=runGame(cfg(), mulberry32(state.seed>>>0 || 1));
+    state.gen=0;
+  }
+  function resetPlay(){
+    stopAuto();
+    buildGame();
+    renderPond(0,null);
+    renderGenpool(0);
+    updateStats(0);
+    renderMiniCharts(0);
+    explainStart();
+    $("b-step").disabled=false;
+  }
+  function advance(){
+    if(state.busy) return;
+    if(state.gen>=state.R){ return; }
+    state.busy=true;
+    const from=state.gen;
+    const removed=state.game.rounds[from].removedIdx;
+    // phase 1: mark the biggest
+    renderPond(from, removed);
+    setExplain(`Die <b>${state.q} größten Fische</b> werden gefangen (rot markiert).`);
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const delay = reduce?250:1050;
+    setTimeout(()=>{
+      state.gen=from+1;
+      renderPond(state.gen,null);
+      renderGenpool(state.gen);
+      updateStats(state.gen);
+      renderMiniCharts(state.gen);
+      const nNew = state.mode==="overlapping" ? state.q : state.N;
+      if(state.gen>=state.R){ explainEnd(); $("b-step").disabled=true; stopAuto(); }
+      else setExplain(`Die Überlebenden vermehren sich. <b>${nNew} neue Fische</b> schlüpfen. Jetzt: <b>Generation ${state.gen}</b>.`);
+      state.busy=false;
+    }, delay);
+  }
+  function stopAuto(){
+    state.playing=false;
+    if(state.timer){clearInterval(state.timer);state.timer=null;}
+    $("b-auto").textContent="▶▶ Automatisch";
+    $("b-auto").classList.remove("btn-primary"); $("b-auto").classList.add("btn-ghost");
+  }
+  function toggleAuto(){
+    if(state.playing){ stopAuto(); return; }
+    if(state.gen>=state.R) resetPlay();
+    state.playing=true;
+    $("b-auto").textContent="⏸ Stopp";
+    $("b-auto").classList.add("btn-primary"); $("b-auto").classList.remove("btn-ghost");
+    advance();
+    state.timer=setInterval(()=>{
+      if(state.gen>=state.R){ stopAuto(); return; }
+      if(!state.busy) advance();
+    }, 1700);
+  }
+
+  // ---------------- trend ----------------
+  function renderTrend(){
+    const c=cfg(), gene=c.k-1, n=state.runs;
+    const sizeRuns=[],lowRuns=[],highRuns=[];
+    for(let i=0;i<n;i++){
+      const g=runGame(c, mulberry32(((state.seed*100003)>>>0) + i*7919 + 1));
+      sizeRuns.push(meanSizeSeries(g));
+      const fr=geneFreqSeries(g,gene); lowRuns.push(fr.low); highRuns.push(fr.high);
+    }
+    const G=c.R+1;
+    const meanAt=(runs)=>Array.from({length:G},(_,j)=> meanOf(runs.map(r=>r[j])));
+    const sMean=meanAt(sizeRuns), loMean=meanAt(lowRuns), hiMean=meanAt(highRuns);
+    const lo=2*c.k*c.k, hi=lo+2*c.k;
+    const x=Array.from({length:G},(_,i)=>i);
+    // size chart
+    const spag = sizeRuns.slice(0,Math.min(80,n)).map(r=>({pts:r.map((v,i)=>[i,v]),stroke:COL.blue,width:0.8,opacity:0.10}));
+    $("big-size").innerHTML=lineChart({
+      W:600,H:320,xMin:0,xMax:c.R,yMin:lo-0.5,yMax:hi+0.5,
+      xTicks:x,yTicks:ticks(lo,hi,Math.min(5,hi-lo+1)).map(v=>Math.round(v)),yFmt:v=>String(v),
+      xTitle:"Generation",
+      refLines:[{y:lo,color:"#9DB7B5",label:"klein"},{y:hi,color:"#9DB7B5",label:"groß"}],
+      series:[...spag,{pts:sMean.map((v,i)=>[i,v]),stroke:COL.blueDark,width:3.4,dots:true,dotR:3.5}],
+      aria:"Durchschnittliche Fischgröße über viele Teiche"
+    });
+    // freq chart
+    const spLo=lowRuns.slice(0,Math.min(80,n)).map(r=>({pts:r.map((v,i)=>[i,v]),stroke:COL.blue,width:0.8,opacity:0.08}));
+    const spHi=highRuns.slice(0,Math.min(80,n)).map(r=>({pts:r.map((v,i)=>[i,v]),stroke:COL.orange,width:0.8,opacity:0.08}));
+    $("big-freq").innerHTML=lineChart({
+      W:600,H:320,xMin:0,xMax:c.R,yMin:0,yMax:1,
+      xTicks:x,yTicks:[0,0.25,0.5,0.75,1],yFmt:de1,xTitle:"Generation",
+      refLines:[{y:0.5,color:"#9DB7B5",label:"0,5"}],
+      series:[...spLo,...spHi,
+        {pts:loMean.map((v,i)=>[i,v]),stroke:COL.blueDark,width:3.4,dots:true,dotR:3.5},
+        {pts:hiMean.map((v,i)=>[i,v]),stroke:COL.orangeDark,width:3.4,dots:true,dotR:3.5}],
+      aria:"Häufigkeit der Zahlen im größten Gen über viele Teiche"
+    });
+    const [cl]=geneColors(gene);
+    $("trend-explain").innerHTML=
+      `Jede dünne Linie ist ein eigener Teich (insgesamt <b>${n}</b>). Obwohl jeder zufällig verläuft, zeigt der Mittelwert denselben Trend: `+
+      `Die mittlere Größe sinkt von <b>${de1(sMean[0])}</b> auf <b>${de1(sMean[sMean.length-1])}</b>, `+
+      `und die kleine Zahl ${cl} steigt von <b>0,50</b> auf <b>${de2(loMean[loMean.length-1])}</b>.`;
+  }
+
+  // ---------------- view switching ----------------
+  function setView(v){
+    state.view=v;
+    const spiel=v==="spiel";
+    $("tab-spiel").setAttribute("aria-selected",spiel);
+    $("tab-trend").setAttribute("aria-selected",!spiel);
+    $("view-spiel").classList.toggle("hidden",!spiel);
+    $("view-trend").classList.toggle("hidden",spiel);
+    normalize();
+    if(spiel){ stopAuto(); resetPlay(); }
+    else { renderTrend(); }
+  }
+
+  // ---------------- wiring ----------------
+  function onParamChange(){
+    normalize();
+    if(state.view==="spiel") resetPlay();
+    else renderTrend();
+  }
+  function bindRange(id,key,after){
+    const el=$(id);
+    el.addEventListener("input",()=>{ state[key]=parseInt(el.value,10); normalize(); $("v-"+key)&&($("v-"+key).textContent=state[key]); });
+    el.addEventListener("change",()=>{ state[key]=parseInt(el.value,10); onParamChange(); });
+  }
+  bindRange("r-q","q"); bindRange("r-R","R"); bindRange("r-N","N");
+  bindRange("r-k","k"); bindRange("r-chips","chips"); bindRange("r-runs","runs");
+  $("s-mode").addEventListener("change",e=>{ state.mode=e.target.value; onParamChange(); });
+  $("n-seed").addEventListener("change",()=>{ onParamChange(); });
+  $("b-seed").addEventListener("click",()=>{ const v=1+Math.floor(Math.random()*999999); $("n-seed").value=v; onParamChange(); });
+
+  $("b-step").addEventListener("click",()=>{ stopAuto(); advance(); });
+  $("b-auto").addEventListener("click",toggleAuto);
+  $("b-reset").addEventListener("click",resetPlay);
+  $("b-run").addEventListener("click",renderTrend);
+
+  $("tab-spiel").addEventListener("click",()=>setView("spiel"));
+  $("tab-trend").addEventListener("click",()=>setView("trend"));
+
+  // ---------------- hover tooltip ----------------
+  function setupTip(){
+    const pond=$("pond"), shell=pond.parentElement;
+    const tip=document.createElement("div");
+    tip.className="fishtip"; tip.setAttribute("aria-hidden","true");
+    shell.appendChild(tip);
+    const hide=()=>{ tip.style.opacity="0"; };
+    pond.addEventListener("mousemove",(e)=>{
+      const g=e.target.closest ? e.target.closest(".fish-grp") : null;
+      if(g && g.dataset && g.dataset.size){
+        const r=shell.getBoundingClientRect();
+        tip.innerHTML=`<b>Größe ${g.dataset.size}</b><br>Zahlen: ${g.dataset.nums}`;
+        let x=e.clientX-r.left+14, y=e.clientY-r.top+14;
+        if(x+170>r.width) x=Math.max(6, e.clientX-r.left-160);
+        tip.style.left=x+"px"; tip.style.top=y+"px"; tip.style.opacity="1";
+      } else hide();
+    });
+    pond.addEventListener("mouseleave",hide);
+  }
+
+  // ---------------- init ----------------
+  normalize();
+  setView("spiel");
+  setupTip();
+})();
+</script>
+</body>
+</html>
